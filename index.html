@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta charset="utf-8">
+<title>バーコード・QRコード読み取り NW7全幅解析版</title>
+<meta name="claude:search" content="Drop a photo of a barcode or QR code onto the page and it decodes it in the browser, with no upload. Reads CODE128, CODE39, NW7 Codabar, ITF, EAN, UPC, QR and Data Matrix, and exports results to Excel or CSV. It scans the image at many angles, binarizes it, quantizes bar widths to 1 to 4 modules, checks the checksum and shows the text, code set and bar pattern. Similar to a barcode scanner or reader web tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e8ecef;--surface:#fff;--ink:#10151a;--muted:#5b6670;--line:#c9d1d8;--laser:#d92c22;--ok:#17703f;--okbg:#dff3e8;--ng:#a3231b;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161a;--surface:#1b2127;--ink:#eef2f5;--muted:#9aa6b0;--line:#323b44;--laser:#ff5a4f;--ok:#5fd697;--okbg:#17352a;--ng:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161a;--surface:#1b2127;--ink:#eef2f5;--muted:#9aa6b0;--line:#323b44;--laser:#ff5a4f;--ok:#5fd697;--okbg:#17352a;--ng:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 56px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:.02em}
+.lead{margin:0 0 20px;color:var(--muted)}
+.drop{position:relative;display:block;border:2px dashed var(--muted);border-radius:6px;background:var(--surface);padding:34px 24px 34px 56px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop::before{content:"";position:absolute;left:14px;top:14px;bottom:14px;width:28px;background:repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 6px,var(--ink) 6px 7px,transparent 7px 11px,var(--ink) 11px 15px,transparent 15px 17px,var(--ink) 17px 18px,transparent 18px 22px,var(--ink) 22px 25px,transparent 25px 28px)}
+.drop:hover,.drop:focus-within,.drop.over{border-color:var(--laser);background:color-mix(in srgb,var(--laser) 6%,var(--surface))}
+.drop strong{display:block;font-size:18px}
+.drop span{color:var(--muted);font-size:13px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-top:18px;overflow:hidden}
+.card header{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.card header b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.body{padding:16px}
+canvas.pic{display:block;max-width:100%;height:auto;max-height:300px;margin:0 auto 14px;border:1px solid var(--line)}
+.out{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.text{font:600 34px/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;word-break:break-all;padding:8px 14px;border:2px solid var(--ink);border-radius:4px;min-width:3ch}
+.text i{font-style:normal;color:var(--laser)}
+button{font:inherit;font-size:13px;padding:7px 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+button:focus-visible,.drop:focus-within{outline:3px solid var(--laser);outline-offset:2px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tag{font-size:12.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.ok{background:var(--okbg);color:var(--ok);border-color:transparent;font-weight:600}
+.err{color:var(--ng);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td.m{font-family:ui-monospace,Menlo,Consolas,monospace}
+svg.bars{display:block;width:100%;height:46px;margin-top:12px;background:#fff;border:1px solid var(--line)}
+.text{white-space:pre-wrap}
+.tags button{margin:0}
+#logt td{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+#logmsg{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.mobile-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.pick{display:inline-block;flex:1 1 190px;text-align:center;padding:14px 12px;border-radius:8px;background:var(--ink);color:var(--surface);font-weight:700;cursor:pointer}.mobile-actions input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.pick:focus-within{outline:3px solid var(--laser)}@media(max-width:500px){main{padding:16px 12px 40px}.drop{padding:22px 14px 22px 52px}.text{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<h1>バーコード・QRコード読み取り</h1>
+<p class="lead">写真を下の枠に入れると、ブラウザ内で解析して読み取ります。画像は外部に送信されません。対応: CODE128 / CODE39 / NW7 / ITF / EAN / UPC / QRコード / データマトリックス</p>
+<div style="margin:12px 0;padding:12px;border:1px solid #aab7c2;border-radius:8px;background:#fff"><label for="nwonly" style="font-weight:bold"><input id="nwonly" type="checkbox" checked> NW7専用モード（ITF等の誤認識を表示しない）</label><div style="font-size:13px;margin-top:5px">他の規格を読む場合はチェックを外してください。</div></div><div class="mobile-actions"><label class="pick" for="camera">📷 カメラで撮影</label><input id="camera" type="file" accept="image/*" capture="environment"><label class="pick" for="file">🖼 アルバム・写真を選択</label></div>
+  <label class="drop" id="drop"><strong>写真をここにドロップ</strong><span>PCではドラッグ＆ドロップ、クリックして選択、または Ctrl+V（複数枚可）</span><input type="file" id="file" accept="image/*" multiple></label>
+  <p class="lead" style="margin-top:12px">NW7全幅解析版：複数走査で数字部分を照合。両端の文字が不一致の場合は未確定と表示します。iPhoneでは上のボタンをご利用ください。初回はインターネット接続が必要です。画像は解析のため外部送信しません。</p>
+<section class="card" id="log" hidden><header><b>読み取り結果の一覧</b><span id="logmsg" role="status"></span></header><div class="body"><div class="tags"><button id="bx">Excelで保存 (.xlsx)</button><button id="bc">CSVで保存</button><button id="bt">コピー（Excel貼り付け用）</button><button id="bk">一覧をクリア</button></div><div class="scroll"><table id="logt"></table></div></div></section>
+<div id="results"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/*CORE*/
+const P="212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112".split(' ');
+const PM=P.map(s=>[...s].map(Number));
+const CTRL=['NUL','SOH','STX','ETX','EOT','ENQ','ACK','BEL','BS','HT','LF','VT','FF','CR','SO','SI','DLE','DC1','DC2','DC3','DC4','NAK','SYN','ETB','CAN','EM','SUB','ESC','FS','GS','RS','US'];
+function matchChar(w,from,to){
+  const n=w.length,tot=w.reduce((a,b)=>a+b,0),k=(n===6?11:13)/tot;
+  let best=-1,be=1e9;
+  for(let v=from;v<to;v++){let e=0;const p=PM[v];for(let i=0;i<n;i++){const d=w[i]*k-p[i];e+=d*d;}if(e<be){be=e;best=v;}}
+  return be<1.3?{v:best,e:be}:null;
+}
+function interpret(vals){
+  const start=vals[0],check=vals[vals.length-1],data=vals.slice(1,-1);
+  let sum=start;data.forEach((v,i)=>sum+=v*(i+1));
+  if(sum%103!==check)return null;
+  let set=start===103?'A':start===104?'B':'C',shift=false,text='';
+  const chars=[{v:start,label:'START '+set,kind:'スタート'}];
+  for(const v of data){
+    const cs=shift?(set==='A'?'B':'A'):set;shift=false;let ch='',label='';
+    if(cs==='C'){
+      if(v<=99){ch=String(v).padStart(2,'0');label=ch;}
+      else if(v===100){set='B';label='CODE B';}
+      else if(v===101){set='A';label='CODE A';}
+      else label='FNC1';
+    }else{
+      if(v===98){shift=true;label='SHIFT';}
+      else if(v===99){set='C';label='CODE C';}
+      else if(v===96)label='FNC3';
+      else if(v===97)label='FNC2';
+      else if(v===102)label='FNC1';
+      else if(cs==='A'){
+        if(v===100){set='B';label='CODE B';}
+        else if(v===101)label='FNC4';
+        else if(v<=63){ch=String.fromCharCode(v+32);label=ch===' '?'␣':ch;}
+        else{ch=String.fromCharCode(v-64);label='['+CTRL[v-64]+']';}
+      }else{
+        if(v===100)label='FNC4';
+        else if(v===101){set='A';label='CODE A';}
+        else if(v<=94){ch=String.fromCharCode(v+32);label=ch===' '?'␣':ch;}
+        else{ch=String.fromCharCode(127);label='[DEL]';}
+      }
+    }
+    text+=ch;chars.push({v,label,kind:'データ'});
+  }
+  chars[chars.length-1].kind='チェック';chars[chars.length-1].label='(検証)';
+  chars.push({v:106,label:'STOP',kind:'ストップ'});
+  return{fmt:'CODE128',text,set:start===103?'A':start===104?'B':'C',chars,check,sum};
+}
+function tryDecode(runs,d){
+  const out=[],m=runs.length;
+  for(let i=0;i+25<=m;i+=2){
+    let mod=0;for(let t=0;t<6;t++)mod+=runs[i+t];mod/=11;
+    const adj=j=>Math.max(.3*mod,runs[j]+(j%2===0?1:-1)*d*mod);
+    const s=matchChar([0,1,2,3,4,5].map(t=>adj(i+t)),103,106);
+    if(!s)continue;
+    if(i>0&&runs[i-1]<5*mod)continue;
+    const vals=[s.v];let p=i+6,ok=false;
+    while(vals.length<90){
+      if(p+7<=m){const st=matchChar([0,1,2,3,4,5,6].map(t=>adj(p+t)),106,107);if(st){ok=true;break;}}
+      if(p+6>m)break;
+      const c=matchChar([0,1,2,3,4,5].map(t=>adj(p+t)),0,106);
+      if(!c)break;vals.push(c.v);p+=6;
+    }
+    if(ok&&p+7<m&&runs[p+7]<5*mod)ok=false;
+    if(ok&&vals.length>=3){const r=interpret(vals);if(r)out.push(r);}
+  }
+  return out;
+}
+function lineToRuns(g,mode){
+  const n=g.length;if(n<80)return null;
+  const s=new Float32Array(n);
+  for(let i=0;i<n;i++)s[i]=(g[Math.max(0,i-1)]+g[i]+g[Math.min(n-1,i+1)])/3;
+  const srt=Float32Array.from(s).sort(),lo=srt[(n*.03)|0],hi=srt[(n*.97)|0];
+  if(hi-lo<40)return null;
+  const bin=new Uint8Array(n);
+  if(mode===0){const t=(lo+hi)/2;for(let i=0;i<n;i++)bin[i]=s[i]<t?1:0;}
+  else{
+    const w=Math.max(31,(n/8)|0),pre=new Float64Array(n+1);
+    for(let i=0;i<n;i++)pre[i+1]=pre[i]+s[i];
+    for(let i=0;i<n;i++){const a=Math.max(0,i-w),b=Math.min(n,i+w+1);bin[i]=s[i]<(pre[b]-pre[a])/(b-a)-3?1:0;}
+  }
+  let a=0,b=n-1;while(a<n&&!bin[a])a++;while(b>=0&&!bin[b])b--;
+  if(b-a<60)return null;
+  const runs=[];let cur=1,c=0;
+  for(let i=a;i<=b;i++){if(bin[i]===cur)c++;else{runs.push(c);cur=bin[i];c=1;}}
+  runs.push(c);
+  return runs.length>=23?runs:null;
+}
+
+const CBP={'0':0x03,'1':0x06,'2':0x09,'3':0x60,'4':0x12,'5':0x42,'6':0x21,'7':0x24,'8':0x30,'9':0x48,'-':0x0c,'$':0x18,':':0x45,'/':0x51,'.':0x54,'+':0x15,a:0x1a,b:0x29,c:0x0b,d:0x0e};
+const CBR={};for(const k in CBP)CBR[CBP[k]]=k;
+function cbChar(w){
+  const s=w.slice().sort((a,b)=>a-b),c=[];
+  for(const nw of[2,3]){const lo=s[6-nw],hi=s[7-nw];c.push({gap:hi/lo,thr:(lo+hi)/2});}
+  c.sort((a,b)=>b.gap-a.gap);
+  for(const k of c){
+    const bits=w.map(x=>x>k.thr?1:0),code=bits.reduce((a,b)=>a*2+b,0);
+    if(CBR[code]===undefined)continue;
+    let ns=0,nn=0,ws=0,wn=0;w.forEach((x,i)=>{if(bits[i]){ws+=x;wn++;}else{ns+=x;nn++;}});
+    const N=ns/nn,W=ws/wn;if(W/N<1.6||W/N>3.8)continue;
+    return{ch:CBR[code],pat:bits.map(b=>b?'w':'n').join(''),N,W};
+  }
+  return null;
+}
+function tryCodabar(runs,d){
+  const out=[],m=runs.length,isSE=ch=>'abcd'.includes(ch);
+  for(let i=0;i+23<=m;i+=2){
+    const raw=cbChar(runs.slice(i,i+7));if(!raw)continue;
+    const N=raw.N,adj=j=>Math.max(.3*N,runs[j]+(j%2===0?1:-1)*d*N);
+    const c0=cbChar([0,1,2,3,4,5,6].map(t=>adj(i+t)));
+    if(!c0||!isSE(c0.ch))continue;
+    if(i>0&&runs[i-1]<5*c0.N)continue;
+    const gthr=(c0.N+c0.W)/2,chars=[{kind:'スタート',v:'—',label:c0.ch,pat:c0.pat}];
+    let txt=c0.ch,e=i+7,ok=false;
+    while(txt.length<60&&e+8<=m){
+      if(adj(e)>gthr)break;
+      const c=cbChar([1,2,3,4,5,6,7].map(t=>adj(e+t)));if(!c)break;
+      txt+=c.ch;e+=8;
+      if(isSE(c.ch)){chars.push({kind:'ストップ',v:'—',label:c.ch,pat:c.pat});ok=true;break;}
+      chars.push({kind:'データ',v:'—',label:c.ch,pat:c.pat});
+    }
+    if(ok&&e<m&&runs[e]<3*c0.N)ok=false;
+    if(ok&&txt.length>=8 && /^([abcd])[0-9+.$:/-]{6,}[abcd]$/.test(txt)){
+      const ratio=Math.round(c0.W/c0.N*10)/10,ws=[];
+      chars.forEach((c,k)=>{[...c.pat].forEach(x=>ws.push(x==='w'?ratio:1));if(k<chars.length-1)ws.push(1);});
+      out.push({fmt:'NW7',label:'NW7 (Codabar)',tagText:'スタート '+txt[0]+' / ストップ '+txt.slice(-1)+'（細:太 ≒ 1:'+ratio+'）',note:'スタート/ストップ '+txt[0]+'/'+txt.slice(-1),method:'細太2値化',text:txt,set:'NW7',chars,widths:ws,ratio});
+    }
+  }
+  return out;
+}
+
+const C39='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. *$/+%';
+const C39E=[0x034,0x121,0x061,0x160,0x031,0x130,0x070,0x025,0x124,0x064,0x109,0x049,0x148,0x019,0x118,0x058,0x00D,0x10C,0x04C,0x01C,0x103,0x043,0x142,0x013,0x112,0x052,0x007,0x106,0x046,0x016,0x181,0x0C1,0x1C0,0x091,0x190,0x0D0,0x085,0x184,0x0C4,0x094,0x0A8,0x0A2,0x08A,0x02A];
+function nwSplit(w,nw){
+  const o=w.map((x,i)=>i).sort((a,b)=>w[b]-w[a]),wide=new Set(o.slice(0,nw));
+  let ws=0,ns=0;w.forEach((x,i)=>{if(wide.has(i))ws+=x;else ns+=x;});
+  const N=ns/(w.length-nw),W=ws/nw;
+  if(W/N<1.6||W/N>3.8)return null;
+  return{bits:w.map((x,i)=>wide.has(i)?1:0),N,W};
+}
+function c39Char(w){
+  const s=nwSplit(w,3);if(!s)return null;
+  const code=s.bits.reduce((a,b)=>a*2+b,0),k=C39E.indexOf(code);
+  return k<0?null:{ch:C39[k],pat:s.bits.map(b=>b?'w':'n').join(''),N:s.N,W:s.W};
+}
+function tryCode39(runs,d){
+  const out=[],m=runs.length;
+  for(let i=0;i+29<=m;i+=2){
+    const raw=nwSplit(runs.slice(i,i+9),3);if(!raw)continue;
+    const N=raw.N,adj=j=>Math.max(.3*N,runs[j]+(j%2===0?1:-1)*d*N);
+    const c0=c39Char([0,1,2,3,4,5,6,7,8].map(t=>adj(i+t)));
+    if(!c0||c0.ch!=='*')continue;
+    if(i>0&&runs[i-1]<5*c0.N)continue;
+    const gthr=(c0.N+c0.W)/2,chars=[{kind:'スタート',v:'—',label:'*',pat:c0.pat}];
+    let txt='',e=i+9,ok=false;
+    while(txt.length<60&&e+10<=m){
+      if(adj(e)>gthr)break;
+      const c=c39Char([1,2,3,4,5,6,7,8,9].map(t=>adj(e+t)));if(!c)break;
+      e+=10;
+      if(c.ch==='*'){chars.push({kind:'ストップ',v:'—',label:'*',pat:c.pat});ok=true;break;}
+      txt+=c.ch;chars.push({kind:'データ',v:C39.indexOf(c.ch),label:c.ch===' '?'␣':c.ch,pat:c.pat});
+    }
+    if(ok&&e<m&&runs[e]<3*c0.N)ok=false;
+    if(ok&&txt.length>=1){
+      const ratio=Math.round(c0.W/c0.N*10)/10,ws=[];
+      chars.forEach((c,k)=>{[...c.pat].forEach(x=>ws.push(x==='w'?ratio:1));if(k<chars.length-1)ws.push(1);});
+      out.push({fmt:'CODE39',label:'CODE39',tagText:'スタート/ストップ * （細:太 ≒ 1:'+ratio+'）／チェック文字は未検証',note:'スタート/ストップ * / mod43チェックは未検証',method:'細太2値化',text:txt,set:'CODE39',chars,widths:ws,ratio});
+    }
+  }
+  return out;
+}
+const ITFP=['nnwwn','wnnnw','nwnnw','wwnnn','nnwnw','wnwnn','nwwnn','nnnww','wnnwn','nwnwn'];
+function itfDig(w){
+  const s=nwSplit(w,2);if(!s)return null;
+  const k=ITFP.indexOf(s.bits.map(b=>b?'w':'n').join(''));
+  return k<0?null:{d:k,pat:ITFP[k],N:s.N,W:s.W};
+}
+function tryITF(runs,d){
+  const out=[],m=runs.length;
+  for(let i=0;i+27<=m;i+=2){
+    const a=runs.slice(i,i+4),mx=Math.max(...a),mn=Math.min(...a);
+    if(mx>1.5*mn)continue;
+    const N=a.reduce((x,y)=>x+y,0)/4;
+    if(i>0&&runs[i-1]<5*N)continue;
+    const adj=j=>Math.max(.3*N,runs[j]+(j%2===0?1:-1)*d*N);
+    let p=i+4,txt='',ok=false,ws=[1,1,1,1],Ws=0,Wn=0;const chars=[{kind:'スタート',v:'—',label:'nnnn',pat:'nnnn'}],pairs=[];
+    while(txt.length<80){
+      const x0=adj(p),x1=adj(p+1),x2=adj(p+2);
+      if(p+3<=m&&x0>1.5*N&&x1<1.5*N&&x2<1.5*N&&x0>1.4*x1&&(p+3===m||runs[p+3]>=5*N)){ok=true;break;}
+      if(p+10>m)break;
+      const bw=[0,2,4,6,8].map(t=>adj(p+t)),sw=[1,3,5,7,9].map(t=>adj(p+t));
+      const b=itfDig(bw),s=itfDig(sw);if(!b||!s)break;
+      Ws+=b.W+s.W;Wn++;
+      txt+=String(b.d)+String(s.d);pairs.push([b,s]);p+=10;
+    }
+    if(ok&&txt.length>=4&&txt.length%2===0){
+      const ratio=Math.round(Ws/Wn/2/N*10)/10,r=x=>x==='w'?ratio:1;
+      pairs.forEach(([b,s],k)=>{
+        chars.push({kind:'ペア'+(k+1),v:b.d+'・'+s.d,label:String(b.d)+String(s.d),pat:'バー '+b.pat+' / スペース '+s.pat});
+        for(let t=0;t<5;t++)ws.push(r(b.pat[t]),r(s.pat[t]));
+      });
+      chars.push({kind:'ストップ',v:'—',label:'wnn',pat:'wnn'});ws.push(ratio,1,1);
+      out.push({fmt:'ITF',label:'ITF',tagText:txt.length/2+' ペア（バーが前の桁、スペースが後の桁）／細:太 ≒ 1:'+ratio,note:'チェックデジットは未検証',method:'細太2値化',text:txt,set:'ITF',chars,widths:ws,ratio});
+    }
+  }
+  return out;
+}
+const EL=[[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+const EG=EL.map(a=>a.slice().reverse());
+const EPAR=['LLLLLL','LGLGGL'.slice(0,0)+'LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function eanDig(w,sets){
+  const k=7/w.reduce((a,b)=>a+b,0);let best=null;
+  for(const st of sets){
+    const T=st==='G'?EG:EL;
+    for(let v=0;v<10;v++){let e=0;for(let t=0;t<4;t++){const q=w[t]*k-T[v][t];e+=q*q;}
+      if(!best||e<best.e)best={d:v,set:st,e,pat:T[v].join('')};}
+  }
+  return best&&best.e<1.5?best:null;
+}
+function tryEAN(runs,d){
+  const out=[],m=runs.length;
+  for(const n of[6,4]){
+    const need=3+4*n+5+4*n+3;
+    for(let i=0;i+need<=m;i+=2){
+      const g=(a,b)=>runs.slice(a,b);
+      const mod=(runs[i]+runs[i+1]+runs[i+2])/3;
+      if(Math.max(runs[i],runs[i+1],runs[i+2])>1.6*Math.min(runs[i],runs[i+1],runs[i+2]))continue;
+      if(i>0&&runs[i-1]<5*mod)continue;
+      const adj=j=>Math.max(.3*mod,runs[j]+(j%2===0?1:-1)*d*mod);
+      const cen=i+3+4*n;
+      let bad=false;for(let t=0;t<5;t++){const x=adj(cen+t);if(x<.5*mod||x>1.7*mod)bad=true;}
+      for(let t=0;t<3;t++){const x=adj(i+need-3+t);if(x<.5*mod||x>1.7*mod)bad=true;}
+      if(bad)continue;
+      if(i+need<m&&runs[i+need]<4*mod)continue;
+      const dig=[],par=[],chars=[{kind:'スタートガード',v:'—',label:'101',pat:'111'}],ws=[1,1,1];
+      let p=i+3;
+      for(let k=0;k<n&&!bad;k++,p+=4){
+        const r=eanDig([0,1,2,3].map(t=>adj(p+t)),n===6?['L','G']:['L']);
+        if(!r){bad=true;break;}dig.push(r.d);par.push(r.set);chars.push({kind:'左 ('+r.set+')',v:r.d,label:String(r.d),pat:r.pat});ws.push(...r.pat.split('').map(Number));
+      }
+      if(bad)continue;
+      chars.push({kind:'センターバー',v:'—',label:'01010',pat:'11111'});ws.push(1,1,1,1,1);
+      p=cen+5;
+      for(let k=0;k<n&&!bad;k++,p+=4){
+        const r=eanDig([0,1,2,3].map(t=>adj(p+t)),['L']);
+        if(!r){bad=true;break;}dig.push(r.d);chars.push({kind:'右 (R)',v:r.d,label:String(r.d),pat:r.pat});ws.push(...r.pat.split('').map(Number));
+      }
+      if(bad)continue;
+      chars.push({kind:'エンドガード',v:'—',label:'101',pat:'111'});ws.push(1,1,1);
+      let digits=dig;
+      if(n===6){
+        const f=EPAR.indexOf(par.join(''));if(f<0)continue;
+        digits=[f].concat(dig);
+        chars.splice(1,0,{kind:'先頭桁（左6桁のL/G並びから）',v:f,label:String(f),pat:par.join('')});
+      }
+      const L=digits.length;let sum=0;
+      for(let t=0;t<L-1;t++)sum+=digits[t]*((L-1-t)%2===1?3:1);
+      const chk=(10-sum%10)%10;if(chk!==digits[L-1])continue;
+      const upc=L===13&&digits[0]===0,text=(upc?digits.slice(1):digits).join('');
+      const label=L===8?'EAN-8':upc?'UPC-A':'EAN-13';
+      out.push({fmt:label,label,tagText:'チェックデジット '+chk+' 一致（1モジュール ≒ '+Math.round(mod*10)/10+'px）',note:'チェックデジット一致',method:'モジュール幅の量子化',text,set:label,chars,widths:ws,ratio:1});
+    }
+  }
+  return out;
+}
+
+const UPE=['GGGLLL','GGLGLL','GGLLGL','GGLLLG','GLGGLL','GLLGGL','GLLLGG','GLGLGL','GLGLLG','GLLGLG'];
+function upceExpand(ns,d){
+  const l=d[5];let b;
+  if(l<=2)b=[d[0],d[1],l,0,0,0,0,d[2],d[3],d[4]];
+  else if(l===3)b=[d[0],d[1],d[2],0,0,0,0,0,d[3],d[4]];
+  else if(l===4)b=[d[0],d[1],d[2],d[3],0,0,0,0,0,d[4]];
+  else b=[d[0],d[1],d[2],d[3],d[4],0,0,0,0,l];
+  return [ns].concat(b);
+}
+function tryUPCE(runs,d){
+  const out=[],m=runs.length,need=33;
+  for(let i=0;i+need<=m;i+=2){
+    const mod=(runs[i]+runs[i+1]+runs[i+2])/3;
+    if(Math.max(runs[i],runs[i+1],runs[i+2])>1.6*Math.min(runs[i],runs[i+1],runs[i+2]))continue;
+    if(i>0&&runs[i-1]<5*mod)continue;
+    if(i+need<m&&runs[i+need]<4*mod)continue;
+    const adj=j=>Math.max(.3*mod,runs[j]+(j%2===0?1:-1)*d*mod);
+    let bad=false;
+    for(let t=0;t<6;t++){const x=adj(i+27+t);if(x<.5*mod||x>1.7*mod)bad=true;}
+    if(bad)continue;
+    const dig=[],par=[],chars=[{kind:'スタートガード',v:'—',label:'101',pat:'111'}],ws=[1,1,1];
+    let p=i+3;
+    for(let k=0;k<6;k++,p+=4){
+      const r=eanDig([0,1,2,3].map(t=>adj(p+t)),['L','G']);
+      if(!r){bad=true;break;}
+      dig.push(r.d);par.push(r.set);chars.push({kind:'データ ('+r.set+')',v:r.d,label:String(r.d),pat:r.pat});ws.push(...r.pat.split('').map(Number));
+    }
+    if(bad)continue;
+    chars.push({kind:'エンドガード',v:'—',label:'010101',pat:'111111'});ws.push(1,1,1,1,1,1);
+    const ps=par.join('');let ns=-1,chk=-1;
+    for(let c=0;c<10;c++){if(UPE[c]===ps){ns=0;chk=c;}if(UPE[c].replace(/[GL]/g,x=>x==='G'?'L':'G')===ps){ns=1;chk=c;}}
+    if(ns<0)continue;
+    const a=upceExpand(ns,dig);let sum=0;
+    a.forEach((v,t)=>sum+=v*(t%2===0?3:1));
+    if((10-sum%10)%10!==chk)continue;
+    chars.splice(1,0,{kind:'ナンバーシステム（L/G並びから）',v:ns,label:String(ns),pat:ps});
+    chars.splice(chars.length-1,0,{kind:'チェックデジット（L/G並びから）',v:chk,label:String(chk),pat:ps});
+    out.push({fmt:'UPC-E',label:'UPC-E',tagText:'ナンバーシステム '+ns+' / チェックデジット '+chk+' 一致 / UPC-A展開 '+a.join('')+chk,note:'チェックデジット一致 / UPC-A展開 '+a.join('')+chk,method:'モジュール幅の量子化',text:ns+dig.join('')+chk,set:'UPC-E',chars,widths:ws,ratio:1});
+  }
+  return out;
+}
+/*ENDCORE*/
+
+function sampleLine(G,W,H,cx,cy,ang,t){
+  const c=Math.cos(ang),s=Math.sin(ang),D=Math.hypot(W,H),out=[];let inside=false,p0=null,p1=null;
+  for(let u=-D/2;u<D/2;u+=1){
+    const x=cx+u*c-t*s,y=cy+u*s+t*c;
+    if(x<0||y<0||x>=W-1||y>=H-1){if(inside)break;continue;}
+    if(!inside){inside=true;p0=[x,y];}
+    p1=[x,y];
+    const xi=x|0,yi=y|0,fx=x-xi,fy=y-yi,i=yi*W+xi;
+    out.push(G[i]*(1-fx)*(1-fy)+G[i+1]*fx*(1-fy)+G[i+W]*(1-fx)*fy+G[i+W+1]*fx*fy);
+  }
+  return{g:out,p0,p1};
+}
+const tick=()=>new Promise(r=>setTimeout(r));
+async function scan(G,W,H){
+  const votes=new Map(),D=Math.hypot(W,H),step=Math.max(4,D/60);
+  const angs=[0,90];for(let a=4;a<=88;a+=4)angs.push(a,-a);
+  for(const deg of angs){
+    const ang=deg*Math.PI/180;
+    for(let t=-D/2;t<D/2;t+=step){
+      const ln=sampleLine(G,W,H,W/2,H/2,ang,t);if(ln.g.length<80)continue;
+      for(let mode=0;mode<2;mode++){
+        const base=lineToRuns(ln.g,mode);if(!base)continue;
+        const rev=base.slice().reverse();
+        for(const d of[0,.12,-.12,.25,-.25]){
+          let hit=false;
+          for(const runs of[base,rev]){
+            for(const r of tryDecode(runs,d).concat(tryCodabar(runs,d),tryCode39(runs,d),tryITF(runs,d),tryEAN(runs,d),tryUPCE(runs,d))){
+              hit=true;const key=r.text+'|'+r.set;
+              const v=votes.get(key)||{r,n:0,deg,p0:ln.p0,p1:ln.p1};v.n++;votes.set(key,v);
+            }
+          }
+          if(hit)break;
+        }
+      }
+    }
+    await tick();
+    const top=[...votes.values()].sort((a,b)=>b.n-a.n)[0];
+    if(top&&top.n>=8 && (top.r.fmt!=='NW7'||top.r.text.length>=14))break;
+  }
+  return[...votes.values()].sort((a,b)=>{const nwA=a.r.fmt==='NW7',nwB=b.r.fmt==='NW7';if(nwA&&nwB&&a.r.text.length!==b.r.text.length)return b.r.text.length-a.r.text.length;return b.n-a.n;});
+}
+
+const $=id=>document.getElementById(id);
+const FMT={CODE_128:'CODE128',CODE_39:'CODE39',CODABAR:'NW7 (Codabar)',ITF:'ITF',EAN_13:'EAN-13',EAN_8:'EAN-8',UPC_A:'UPC-A',UPC_E:'UPC-E',QR_CODE:'QRコード',DATA_MATRIX:'データマトリックス'};
+function zxDecode(G,W,H){
+  if(!window.ZXing)return null;
+  const Z=ZXing,lum=new Uint8ClampedArray(W*H*4);
+  for(let i=0;i<W*H;i++){const v=G[i];lum[i*4]=v;lum[i*4+1]=v;lum[i*4+2]=v;lum[i*4+3]=255;}
+  const hints=new Map(),BF=Z.BarcodeFormat;
+  hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  if(Z.DecodeHintType.ALSO_INVERTED!==undefined)hints.set(Z.DecodeHintType.ALSO_INVERTED,true);
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,($('nwonly').checked?[BF.CODABAR]:[BF.QR_CODE,BF.DATA_MATRIX,BF.CODE_128,BF.CODE_39,BF.CODABAR,BF.ITF,BF.EAN_13,BF.EAN_8,BF.UPC_A,BF.UPC_E]));
+  const rd=new Z.MultiFormatReader();rd.setHints(hints);
+  for(const B of[Z.HybridBinarizer,Z.GlobalHistogramBinarizer]){
+    try{const r=rd.decode(new Z.BinaryBitmap(new B(new Z.RGBLuminanceSource(lum,W,H))));
+      let ecc=null;try{const md=r.getResultMetadata();const v=md&&md.get(Z.ResultMetadataType.ERROR_CORRECTION_LEVEL);if(v)ecc=String(v);}catch(e){}
+      return{format:BF[r.getBarcodeFormat()],text:r.getText(),ecc,points:(r.getResultPoints()||[]).map(q=>[q.getX(),q.getY()])};}catch(e){}
+  }
+  return null;
+}
+
+// NW7専用: 複数の走査線で全体のバー幅を照合する。部分一致は採用しない。
+function decodeNW7Full(G,W,H){
+  const votes=new Map(),D=Math.hypot(W,H);
+  const angles=[0,90,-90,2,-2,88,92,-88,-92];
+  for(const deg of angles){
+    const a=deg*Math.PI/180;
+    for(let offset=-.25;offset<=.251;offset+=.05){
+      const line=sampleLine(G,W,H,W/2,H/2,a,offset*Math.min(W,H));
+      const g=line.g;if(g.length<180)continue;
+      for(const threshold of [100,120,140,160,180]){
+        const runs=[];let on=false,len=0;
+        for(let i=0;i<g.length;i++){
+          const b=g[i]<threshold;
+          if(b===on)len++;
+          else{if(on||runs.length)runs.push(len);on=b;len=1;}
+        }
+        if(on)runs.push(len);
+        // first run must be black; white margins are not part of the code
+        if(runs.length<79)continue;
+        for(const rr of [runs,runs.slice().reverse()]){
+          for(let start=0;start<=Math.min(8,rr.length-79);start+=2){
+            const count=Math.floor((rr.length-start+7)/8);
+            if(count<10)continue;
+            const widths=rr.slice(start).filter(v=>v>1).sort((a,b)=>a-b);
+            if(widths.length<60)continue;
+            const narrow=widths[Math.floor(widths.length*.3)];
+            for(const ratio of [1.45,1.6,1.8,2.0]){
+              const cutoff=narrow*ratio;
+              let text='',chars=[],valid=true;
+              for(let j=0;j<count;j++){
+                const pos=start+j*8;
+                if(pos+7>rr.length){valid=false;break;}
+                const seg=rr.slice(pos,pos+7);
+                const bits=seg.reduce((n,v)=>(n<<1)+(v>cutoff?1:0),0);
+                const ch=CBR[bits];
+                if(!ch){valid=false;break;}
+                text+=ch;chars.push({kind:j===0?'スタート':j===count-1?'ストップ':'データ',v:'—',label:ch,pat:seg.map(v=>v>cutoff?'w':'n').join('')});
+                if(j<count-1 && rr[pos+7]>cutoff*2){valid=false;break;}
+              }
+              if(!valid||!/^([abcd+])[0-9]{8,}[abcd+]$/.test(text))continue;
+              const key=text;const v=votes.get(key)||{n:0,chars,p0:line.p0,p1:line.p1};v.n++;votes.set(key,v);
+            }
+          }
+        }
+      }
+    }
+  }
+  const top=[...votes].sort((a,b)=>b[1].n-a[1].n)[0];
+  if(!top||top[1].n<3)return [];
+  const [raw,v]=top,digits=raw.slice(1,-1);
+  const ambiguous=raw[0]==='+'||raw.at(-1)==='+';
+  const r={fmt:'NW7',label:'NW7 (Codabar)',text:digits,set:'NW7',
+    tagText:'数字 '+digits+' / 両端 '+raw[0]+'・'+raw.at(-1),
+    note:ambiguous?'数字部分は複数走査で一致。両端の文字は印字と不一致のため未確定':'両端の文字 '+raw[0]+'/'+raw.at(-1),
+    method:'NW7全幅照合',chars:v.chars,
+    widths:v.chars.flatMap((c,i)=>[...c.pat].map(x=>x==='w'?2:1).concat(i<v.chars.length-1?[1]:[]))};
+  return [{r,n:v.n,deg:0,p0:v.p0,p1:v.p1}];
+}
+
+const LOG=[],HEAD=['No.','日時','ファイル名','種別','内容','補足','解析方法'];
+const logRows=()=>LOG.map(r=>[r.no,r.time,r.file,r.fmt,r.text,r.note,r.engine]);
+function logMsg(t){const m=$('logmsg');m.textContent=t;setTimeout(()=>{if(m.textContent===t)m.textContent='';},3500);}
+function addLog(file,fmt,text,note,engine){LOG.push({no:LOG.length+1,time:new Date().toLocaleString('ja-JP'),file,fmt,text,note,engine});renderLog();}
+function renderLog(){
+  $('log').hidden=!LOG.length;const tb=$('logt');tb.textContent='';
+  const th=el('tr');HEAD.forEach(x=>th.append(el('th',null,x)));tb.append(th);
+  logRows().forEach(r=>{const tr=el('tr');r.forEach((v,j)=>tr.append(el('td',j===4?'m':null,String(v).replace(/ /g,'␣'))));tb.append(tr);});
+}
+function saveFile(filename,data,mime){
+  try{
+    const blob=new Blob([data],{type:mime||'application/octet-stream'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    logMsg('保存を開始しました。iPhoneではダウンロード一覧または共有メニューをご確認ください。');
+  }catch(e){logMsg('保存できませんでした。Safariで開き直してください。');}
+}
+$('bx').onclick=()=>{
+  if(!window.XLSX){logMsg('Excel用ライブラリを読み込めません。通信状態を確認してください。');return;}
+  const ws=XLSX.utils.aoa_to_sheet([HEAD,...logRows()]);
+  ws['!cols']=[6,20,28,18,40,36,18].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'読み取り結果');
+  saveFile('barcode_results.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+};
+$('bc').onclick=()=>{
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  saveFile('barcode_results.csv','\ufeff'+[HEAD,...logRows()].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+};
+$('bt').onclick=()=>{
+  const t=[HEAD,...logRows()].map(r=>r.map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+  navigator.clipboard.writeText(t).then(()=>logMsg('コピーしました。Excelに貼り付けできます'),()=>logMsg('コピーできませんでした'));
+};
+$('bk').onclick=()=>{LOG.length=0;renderLog();};
+function showZx(name,img,W,H,zx,ms){
+  const card=el('section','card'),hd=el('header');hd.append(el('b',null,name),el('span',null,ms+' ms'));
+  const body=el('div','body'),cv=el('canvas','pic');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.drawImage(img,0,0,W,H);
+  cx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--laser').trim()||'#d92c22';
+  const rad=Math.max(4,W/160);zx.points.forEach(q=>{cx.beginPath();cx.arc(q[0],q[1],rad,0,7);cx.fill();});
+  body.append(cv);
+  const out=el('div','out'),tx=el('div','text');
+  for(const ch of zx.text){if(ch===' ')tx.append(el('i',null,'␣'));else tx.append(document.createTextNode(ch));}
+  const btn=el('button',null,'コピー');btn.onclick=()=>navigator.clipboard.writeText(zx.text).then(()=>{btn.textContent='コピーしました';setTimeout(()=>btn.textContent='コピー',1500);},()=>{btn.textContent='コピーできませんでした';});
+  out.append(tx,btn);
+  const tags=el('div','tags');
+  tags.append(el('span','tag ok',FMT[zx.format]||zx.format),el('span','tag',zx.text.length+' 文字（␣=スペース）'),el('span','tag','解析: ZXingライブラリ'));
+  const two=zx.format==='QR_CODE'||zx.format==='DATA_MATRIX';
+  if(two){tags.append(el('span','tag',new TextEncoder().encode(zx.text).length+' バイト (UTF-8)'));if(zx.ecc)tags.append(el('span','tag','誤り訂正レベル '+zx.ecc));}
+  body.append(out,tags);
+  if(two&&zx.points.length){
+    const sc=el('div','scroll'),tb=el('table'),th=el('tr');['検出点','x (px)','y (px)'].forEach(x=>th.append(el('th',null,x)));tb.append(th);
+    zx.points.forEach((q,i)=>{const tr=el('tr');[String(i+1),q[0].toFixed(1),q[1].toFixed(1)].forEach((v,j)=>tr.append(el('td',j?'m':null,v)));tb.append(tr);});
+    sc.append(tb);body.append(sc,el('p',null,'2次元コードにはバーのパターンがないため、検出した位置と誤り訂正レベルなどを表示しています。'));
+  }
+  card.append(hd,body);$('results').prepend(card);
+}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function barSvgW(ws){
+  let x=10,rects='',bar=true;const tot=ws.reduce((a,b)=>a+b,0)+20;
+  for(const w of ws){if(bar)rects+=`<rect x="${x}" y="0" width="${w}" height="46" fill="#000"/>`;x+=w;bar=!bar;}
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox',`0 0 ${tot} 46`);s.setAttribute('preserveAspectRatio','none');s.setAttribute('class','bars');
+  s.setAttribute('role','img');s.setAttribute('aria-label','量子化したバーパターン');s.innerHTML=rects;return s;
+}
+const barSvg=chars=>barSvgW([...chars.map(c=>P[c.v]).join('')].map(Number));
+function show(name,img,W,H,G,found,ms){
+  const card=el('section','card'),hd=el('header');hd.append(el('b',null,name),el('span',null,ms+' ms'));
+  const body=el('div','body');
+  const cv=el('canvas','pic');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.drawImage(img,0,0,W,H);
+  body.append(cv);
+  if(!found.length){
+    body.append(el('p','err','バーコードを読み取れませんでした。'),el('p',null,'バーコード全体が写り、ピントが合っていること、左右の余白（クワイエットゾーン）が切れていないことを確認して、もう一度お試しください。対応形式は CODE128 / CODE39 / NW7 / ITF / EAN / UPC / QRコード / データマトリックスです。QRなどは画面いっぱいに大きく写すと読み取りやすくなります。'));
+  }else{
+    const top=found[0],r=top.r;
+    cx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--laser').trim()||'#d92c22';
+    cx.lineWidth=Math.max(2,W/300);cx.beginPath();cx.moveTo(...top.p0);cx.lineTo(...top.p1);cx.stroke();
+    const out=el('div','out'),tx=el('div','text');
+    tx.innerHTML='';
+    for(const ch of r.text){if(ch===' '){tx.append(el('i',null,'␣'));}else tx.append(document.createTextNode(ch));}
+    if(!r.text)tx.textContent='（空）';
+    const btn=el('button',null,'コピー');btn.onclick=()=>navigator.clipboard.writeText(r.text).then(()=>{btn.textContent='コピーしました';setTimeout(()=>btn.textContent='コピー',1500);},()=>{btn.textContent='コピーできませんでした';});
+    out.append(tx,btn);body.append(out);
+    const tags=el('div','tags');
+    const nw=!!r.widths;
+    tags.append(el('span','tag ok',nw?r.label:'チェックサム一致 ('+r.sum%103+' = '+r.check+')'),el('span','tag',nw?r.tagText:'コードセット '+r.set+' から開始'),el('span','tag',r.text.length+' 文字（␣=スペース）'),el('span','tag',top.n+' 回の走査で一致（角度 '+top.deg+'°）'));
+    if(found.length>1)tags.append(el('span','tag','別の候補 '+(found.length-1)+' 件あり'));
+    body.append(tags,nw?barSvgW(r.widths):barSvg(r.chars));
+    const sc=el('div','scroll'),tb=el('table'),th=el('tr');
+    ['位置','種別','値','文字','パターン'].forEach(h=>th.append(el('th',null,h)));tb.append(th);
+    r.chars.forEach((c,i)=>{const tr=el('tr');[String(i+1),c.kind,String(c.v),c.label,c.pat||P[c.v]].forEach((v,j)=>tr.append(el('td',j>=2?'m':null,v)));tb.append(tr);});
+    sc.append(tb);body.append(sc);
+    if(found.length>1){
+      const alt=el('p',null,'他の候補: '+found.slice(1,4).map(f=>'「'+f.r.text.replace(/ /g,'␣')+'」×'+f.n).join('、'));alt.style.color='var(--muted)';alt.style.fontSize='13px';body.append(alt);
+    }
+  }
+  card.append(hd,body);$('results').prepend(card);
+}
+async function handle(file){
+  const url=URL.createObjectURL(file),img=new Image();
+  try{await new Promise((ok,ng)=>{img.onload=ok;img.onerror=ng;img.src=url;});}
+  catch(e){const c=el('section','card'),b=el('div','body');b.append(el('p','err',(file.name||'画像')+' を開けませんでした。画像ファイルを指定してください。'));c.append(b);$('results').prepend(c);return;}
+  const sc=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.round(img.naturalWidth*sc),H=Math.round(img.naturalHeight*sc);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,W,H);
+  const px=cx.getImageData(0,0,W,H).data,G=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++)G[i]=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
+  const t0=performance.now(),name=file.name||'貼り付けた画像';
+  const nwOnly=$('nwonly').checked;
+  const zx=zxDecode(G,W,H);let found=[];
+  const is2d=zx&&(zx.format==='QR_CODE'||zx.format==='DATA_MATRIX');
+  if(nwOnly)found=decodeNW7Full(G,W,H);
+  else if(!is2d)found=await scan(G,W,H);
+  if(nwOnly)found=found.filter(v=>v.r.fmt==='NW7' && v.r.text.length>=10);
+  if(!nwOnly&&zx&&found.length&&found[0].r.text.toLowerCase()!==zx.text.toLowerCase())found=[];
+  // Codabarの短い部分一致を採用せず、ZXingの全体読取りを優先する。
+  if(!nwOnly&&zx&&zx.format==='CODABAR'&&found.length&&zx.text.length>=found[0].r.text.length)found=[];
+  const ms=Math.round(performance.now()-t0);
+  if(found.length){show(name,img,W,H,G,found,ms);const r=found[0].r,nw=!!r.widths;addLog(name,nw?r.label:'CODE128',r.text,(nw?r.note:'コードセット'+r.set+' / チェックサム一致')+' / '+found[0].n+'回一致','自前解析（'+(nw?r.method:'4値化')+'）');}
+  else if(zx&&(!nwOnly||zx.format==='CODABAR')){showZx(name,img,W,H,zx,ms);addLog(name,FMT[zx.format]||zx.format,zx.text,'','ZXing');}
+  else{show(name,img,W,H,G,[],ms);addLog(name,'（未検出）','','','');}
+  URL.revokeObjectURL(url);
+}
+$('file').addEventListener('change',e=>{[...e.target.files].forEach(handle);e.target.value='';});
+$('camera').addEventListener('change',e=>{[...e.target.files].forEach(handle);e.target.value='';});
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over');}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over');}));
+dz.addEventListener('drop',e=>[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')).forEach(handle));
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>e.preventDefault());
+document.addEventListener('paste',e=>{for(const it of e.clipboardData.items)if(it.type.startsWith('image/'))handle(it.getAsFile());});
+</script>
+</body>
+</html>
